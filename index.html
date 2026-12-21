@@ -535,8 +535,31 @@ async function final() {
   $("revisar").onclick = () => { estado.i = 0; guardar(); pantalla(); };
 }
 
-if (!globalThis.crypto || !crypto.subtle || typeof CompressionStream === "undefined")
-  render('<div class="cuerpo"><h1>Este navegador no permite cifrar</h1><p>Abre este formulario en un navegador actual (Chrome, Safari o Edge).</p></div>');
+const _falta = [];
+if (!globalThis.crypto || !crypto.subtle) _falta.push("cifrado");
+if (typeof CompressionStream === "undefined") _falta.push("compresión");
+if (_falta.length) {
+  // Casi siempre es el navegador interno de otra aplicación (WhatsApp, Facebook, Instagram):
+  // ahí no se puede cifrar, así que el formulario no deja escribir nada y explica cómo abrirlo afuera.
+  const liga = location.href.split("#")[0];
+  render('<div class="cuerpo" id="sin-cifrado"><h1>Abre este formulario en tu navegador</h1>'
+    + '<p>Se abrió dentro de otra aplicación, como WhatsApp, Facebook o Instagram. Ahí no se puede cifrar tu información, así que no te dejamos empezar para protegerla.</p>'
+    + '<p><b>En Android:</b> toca los tres puntos <b>⋮</b> de arriba y elige <b>«Abrir en Chrome»</b> o «Abrir en el navegador».</p>'
+    + '<p><b>En iPhone:</b> toca el ícono de compartir o de la brújula y elige <b>«Abrir en Safari»</b>.</p>'
+    + '<p>O copia esta liga y pégala en Chrome, Safari, Firefox, Edge o Samsung Internet:</p>'
+    + '<p id="liga-externa" style="word-break:break-all;user-select:all;-webkit-user-select:all;padding:10px 12px;border:1px solid #c9c2d6;border-radius:8px;background:#fff">' + liga.replace(/[<>&"]/g, "") + '</p>'
+    + '<button class="btn p" id="copiar-liga" type="button" style="width:100%">Copiar la liga</button><p id="copiada"></p>'
+    + '<p style="opacity:.65;font-size:14px">Detalle para soporte: este navegador no tiene ' + _falta.join(" ni ") + '.</p></div>');
+  document.getElementById("copiar-liga").onclick = async () => {
+    const msg = document.getElementById("copiada");
+    try { await navigator.clipboard.writeText(liga); msg.textContent = "Liga copiada. Pégala en tu navegador."; }
+    catch (e) {
+      const r = document.createRange(); r.selectNodeContents(document.getElementById("liga-externa"));
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      msg.textContent = "Mantén presionada la liga seleccionada y elige «Copiar».";
+    }
+  };
+}
 else portada();
 }
 </script>
